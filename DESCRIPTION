@@ -18,7 +18,7 @@ Depends:
     R (>= 4.5.0)
 Imports:
     cli,
-    hera (>= 0.7.0.9000),
+    hera (>= 1.0.0),
     R6,
     rlang,
     withr

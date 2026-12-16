@@ -204,6 +204,7 @@ test_that("an update that fails can be tried again", {
   item$update("Computing")
   expect_equal(item$text, "Computing")
   expect_equal(comm$calls(), c("send update", "send update"))
+  item$remove()
 })
 
 test_that("a removal that fails still closes the comm, and can be tried again", {
@@ -242,4 +243,59 @@ test_that("items without comms are not kept", {
   hera::local_mock_kernel(capabilities = character())
   item <- status_item("Starting", id = "kept")
   expect_null(jupyter.statusbar:::the$items[["kept"]])
+})
+
+# Registers the replay in the mock kernel, as loading the package does in a
+# kernel.
+local_replay <- function(.local_envir = parent.frame()) {
+  status_replay_start()
+  withr::defer(status_replay_stop(), envir = .local_envir)
+}
+
+statusbar_frontend <- function(protocols = list(1L)) {
+  list("r-jupyter.statusbar" = list(protocols = protocols))
+}
+
+test_that("a frontend that announces status items gets the items shown", {
+  kernel <- hera::local_mock_kernel()
+  local_replay()
+
+  item <- status_item("Starting", id = "sim", align = "right")
+  item$update("Computing")
+  removed <- status_item("Gone")
+  removed$remove()
+  first <- kernel$comms("r-jupyter.statusbar")
+
+  kernel$frontend_announce(statusbar_frontend(), connection = "late")
+
+  comms <- kernel$comms("r-jupyter.statusbar")
+  expect_length(comms, length(first) + 1)
+  sent <- kernel$sent(comms[[length(comms)]])
+  expect_equal(
+    sent[[1]]$data,
+    list(version = 1L, id = "sim", text = "Computing", align = "right")
+  )
+  # The old comm is closed, without removing the item, which the new one
+  # replaced.
+  old <- kernel$sent(first[[1]])
+  expect_equal(message_types(old), c("open", "send", "close"))
+
+  # The handle goes on with the new comm.
+  item$update("Done")
+  item$remove()
+  expect_equal(
+    message_types(kernel$sent(comms[[length(comms)]])),
+    c("open", "send", "send", "close")
+  )
+})
+
+test_that("frontends without status items, or another version, get nothing", {
+  kernel <- hera::local_mock_kernel()
+  local_replay()
+  item <- status_item("Starting")
+
+  kernel$frontend_announce(list(), connection = "none")
+  kernel$frontend_announce(statusbar_frontend(list(2L)), connection = "v2")
+  expect_length(kernel$comms("r-jupyter.statusbar"), 1)
+  item$remove()
 })

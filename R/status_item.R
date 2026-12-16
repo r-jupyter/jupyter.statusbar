@@ -25,6 +25,12 @@
 #' which any kernel can speak. A frontend without the extension doesn't show
 #' items, and R can't tell.
 #'
+#' A page that connects to the kernel later shows the items already shown
+#' if its frontend says it supports them, as JupyterLab does with the
+#' [jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities)
+#' plugin: R sends them again. Without it, it shows only the items created
+#' after it connected.
+#'
 #' Creating an item with the `id` of one that is still shown replaces it, so
 #' that a cell that creates an item can run again. The handle of the
 #' replaced item is removed.
@@ -93,6 +99,7 @@ StatusItem <- R6::R6Class(
     initialize = function(id, text, align) {
       private$.id <- id
       private$.text <- text
+      private$align <- align
       # An item with the same id is replaced: PROTOCOL.md, "Ids".
       previous <- the$items[[id]]
       if (!is.null(previous)) {
@@ -168,8 +175,24 @@ StatusItem <- R6::R6Class(
   private = list(
     .id = NULL,
     .text = NULL,
+    align = NULL,
     comm = NULL,
     removed = FALSE,
+
+    # Sends the item again, for frontends that connected since it was
+    # created: on a new comm, which replaces it in the frontends that show
+    # it (PROTOCOL.md, "Ids"), before the old one is closed.
+    reopen = function() {
+      suspendInterrupts({
+        comm <- status_open(private$.id, private$.text, private$align)
+        if (!is.null(comm)) {
+          previous <- private$comm
+          private$comm <- comm
+          previous$close()
+        }
+      })
+      invisible(self)
+    },
 
     check_active = function(call = rlang::caller_env()) {
       if (private$removed) {
