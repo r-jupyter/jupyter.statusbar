@@ -28,5 +28,9 @@ Suggests:
 Remotes:
     r-jupyter/hera
 Config/testthat/edition: 3
+Config/jupyter/feature: Status bar
+Config/jupyter/capability: r-jupyter.statusbar
+Config/jupyter/protocols: 1
+Config/jupyter/extension: jupyterlab-r-statusbar
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
