@@ -8,3 +8,7 @@
 ^air\.toml$
 ^\.github$
 ^\.git$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^vignettes/articles$

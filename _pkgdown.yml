@@ -1,0 +1,19 @@
+url: https://r-jupyter.github.io/jupyter.statusbar/
+
+# The look, the navigation bar and the footer of every r-jupyter site:
+# https://github.com/r-jupyter/jupyter.pkgdown
+template:
+  package: jupyter.pkgdown
+  bootstrap: 5
+
+reference:
+  - title: Status bar items
+    desc: Show items in the Jupyter status bar, and update them while code runs.
+    contents:
+      - status_item
+
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - articles/extension

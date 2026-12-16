@@ -1,0 +1,49 @@
+---
+title: "The JupyterLab extension"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+jupyter.statusbar creates and updates items from R, where the kernel runs.
+[jupyterlab-r-statusbar](https://github.com/r-jupyter/jupyterlab-r-statusbar),
+a JupyterLab extension, shows them where JupyterLab runs, in JupyterLab's
+own status bar, while a notebook or console on the item's kernel is the
+current one. They update while code runs, and leave nothing in the
+notebook:
+
+```{r, echo = FALSE}
+jupyter.pkgdown::jupyterlab_screenshot(
+  "figures/statusbar.png",
+  alt = "A status item from R in JupyterLab's status bar, outlined, updated while a cell runs"
+)
+```
+
+## Both sides
+
+```{r, echo = FALSE}
+jupyter.pkgdown::extension_card("jupyter.statusbar")
+```
+
+`jupyter::jupyter_sitrep()` checks both sides from a notebook: whether the
+package is installed where the kernel runs, and whether JupyterLab announced
+the capability, with a protocol the package speaks.
+
+## Without the extension
+
+Items are not shown, and R code runs the same: `status_item()` and its
+`$update()` and `$remove()` work anywhere, also outside a kernel, so that
+code that uses them runs in scripts and tests too.
+
+A frontend that connects after items were created, such as a page opened
+later, hasn't seen them. When it says that it shows status items, through
+[jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
+jupyter.statusbar sends the items already shown again.
+
+## The protocol
+
+R and the extension talk over a comm, `r-jupyter.statusbar`, with a
+versioned protocol that doesn't depend on R: other kernels can speak it.
+The extension defines it, in
+[PROTOCOL.md](https://github.com/r-jupyter/jupyterlab-r-statusbar/blob/main/PROTOCOL.md).
