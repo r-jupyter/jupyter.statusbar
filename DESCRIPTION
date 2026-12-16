@@ -11,7 +11,7 @@ Description: Show items in the status bar of 'Jupyter' frontends, such as
     and remove them while code runs. Items are sent over a versioned comm
     protocol that any kernel can speak and any frontend can implement.
 License: MIT + file LICENSE
-URL: https://github.com/r-jupyter/jupyter.statusbar
+URL: https://r-jupyter.github.io/jupyter.statusbar/, https://github.com/r-jupyter/jupyter.statusbar
 BugReports: https://github.com/r-jupyter/jupyter.statusbar/issues
 Encoding: UTF-8
 Depends:
@@ -27,6 +27,7 @@ Suggests:
     testthat (>= 3.0.0)
 Remotes:
     r-jupyter/hera
+Config/Needs/website: r-jupyter/jupyter.pkgdown
 Config/testthat/edition: 3
 Config/jupyter/feature: Status bar
 Config/jupyter/capability: r-jupyter.statusbar
