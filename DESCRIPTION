@@ -1,0 +1,32 @@
+Package: jupyter.statusbar
+Title: Items in the 'Jupyter' Status Bar from R
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Romain", "François", email = "romain@tada.science",
+        role = c("aut", "cre")),
+    person("tada.science", role = "cph")
+  )
+Description: Show items in the status bar of 'Jupyter' frontends, such as
+    'JupyterLab', from R code running in the 'xeus-r' kernel, and update
+    and remove them while code runs. Items are sent over a versioned comm
+    protocol that any kernel can speak and any frontend can implement.
+License: MIT + file LICENSE
+URL: https://github.com/r-jupyter/jupyter.statusbar
+BugReports: https://github.com/r-jupyter/jupyter.statusbar/issues
+Encoding: UTF-8
+Depends:
+    R (>= 4.5.0)
+Imports:
+    cli,
+    hera (>= 0.7.0.9000),
+    R6,
+    rlang,
+    withr
+Suggests:
+    jsonlite,
+    testthat (>= 3.0.0)
+Remotes:
+    r-jupyter/hera
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

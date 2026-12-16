@@ -1,0 +1,10 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^README\.md$
+^AGENTS\.md$
+^CLAUDE\.md$
+^PROTOCOL\.md$
+^air\.toml$
+^\.github$
+^\.git$
