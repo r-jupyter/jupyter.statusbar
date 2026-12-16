@@ -168,3 +168,78 @@ test_that("handles print their id, state and text", {
   item$remove()
   expect_output(print(item), "removed>", fixed = TRUE)
 })
+
+# A comm whose messages fail as long as `fail` is TRUE, and that records
+# what it is asked.
+failing_comm <- function(item, fail = list(send = TRUE, close = FALSE)) {
+  calls <- character()
+  comm <- list(
+    send = function(data) {
+      calls <<- c(calls, paste("send", data$method))
+      if (fail$send) stop("Connection lost.")
+    },
+    close = function() {
+      calls <<- c(calls, "close")
+      if (fail$close) stop("Connection lost.")
+    }
+  )
+  item$.__enclos_env__$private$comm <- comm
+  list(
+    calls = function() calls,
+    fail = function(send = FALSE, close = FALSE) {
+      fail <<- list(send = send, close = close)
+    }
+  )
+}
+
+test_that("an update that fails can be tried again", {
+  kernel <- hera::local_mock_kernel()
+  item <- status_item("Starting")
+  comm <- failing_comm(item)
+
+  expect_error(item$update("Computing"), "Connection lost")
+  expect_equal(item$text, "Starting")
+
+  comm$fail()
+  item$update("Computing")
+  expect_equal(item$text, "Computing")
+  expect_equal(comm$calls(), c("send update", "send update"))
+})
+
+test_that("a removal that fails still closes the comm, and can be tried again", {
+  kernel <- hera::local_mock_kernel()
+  item <- status_item("Starting", id = "retry")
+  comm <- failing_comm(item)
+
+  expect_error(item$remove(), "Connection lost")
+  expect_equal(comm$calls(), c("send remove", "close"))
+  # The frontend removes the item on the close: the retry only ends the
+  # handle.
+  item$remove()
+  expect_equal(comm$calls(), c("send remove", "close"))
+  expect_error(item$update("again"), "was removed")
+  expect_null(jupyter.statusbar:::the$items[["retry"]])
+})
+
+test_that("a removal whose close fails is tried again in full", {
+  kernel <- hera::local_mock_kernel()
+  item <- status_item("Starting", id = "retry")
+  comm <- failing_comm(item, fail = list(send = FALSE, close = TRUE))
+
+  expect_error(item$remove(), "Connection lost")
+  expect_identical(jupyter.statusbar:::the$items[["retry"]], item)
+
+  comm$fail()
+  item$remove()
+  expect_equal(
+    comm$calls(),
+    c("send remove", "close", "send remove", "close")
+  )
+  expect_null(jupyter.statusbar:::the$items[["retry"]])
+})
+
+test_that("items without comms are not kept", {
+  hera::local_mock_kernel(capabilities = character())
+  item <- status_item("Starting", id = "kept")
+  expect_null(jupyter.statusbar:::the$items[["kept"]])
+})

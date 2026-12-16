@@ -73,8 +73,12 @@ local_status_item <- function(
   align = c("left", "right"),
   .local_envir = parent.frame()
 ) {
-  item <- status_item(text, id = id, align = align)
-  withr::defer(item$remove(), envir = .local_envir)
+  # An interrupt between showing the item and planning its removal would
+  # leave it shown.
+  suspendInterrupts({
+    item <- status_item(text, id = id, align = align)
+    withr::defer(item$remove(), envir = .local_envir)
+  })
   item
 }
 
@@ -94,18 +98,26 @@ StatusItem <- R6::R6Class(
       if (!is.null(previous)) {
         previous$remove()
       }
-      the$items[[id]] <- self
-      private$comm <- status_open(id, text, align)
+      # Interrupts would leave an open comm without its handle.
+      suspendInterrupts({
+        private$comm <- status_open(id, text, align)
+        # Only items that are shown can be replaced: the others need no
+        # keeping.
+        if (!is.null(private$comm)) {
+          the$items[[id]] <- self
+        }
+      })
     },
 
     update = function(text) {
       private$check_active()
       text <- check_text(text)
       if (!identical(text, private$.text)) {
-        private$.text <- text
         if (!is.null(private$comm)) {
           private$comm$send(data = list(method = "update", text = text))
         }
+        # Only once sent: an update that fails can be tried again.
+        private$.text <- text
       }
       invisible(self)
     },
@@ -114,15 +126,24 @@ StatusItem <- R6::R6Class(
       if (private$removed) {
         return(invisible(self))
       }
+      if (!is.null(private$comm)) {
+        # Both: a frontend removes the item on either, PROTOCOL.md. The
+        # comm is closed even if the message fails, and the item is only
+        # removed once it is: a removal that fails can be tried again.
+        comm <- private$comm
+        suspendInterrupts(
+          tryCatch(
+            comm$send(data = list(method = "remove")),
+            finally = {
+              comm$close()
+              private$comm <- NULL
+            }
+          )
+        )
+      }
       private$removed <- TRUE
       if (identical(the$items[[private$.id]], self)) {
         the$items[[private$.id]] <- NULL
-      }
-      if (!is.null(private$comm)) {
-        # Both: a frontend removes the item on either, PROTOCOL.md.
-        private$comm$send(data = list(method = "remove"))
-        private$comm$close()
-        private$comm <- NULL
       }
       invisible(self)
     },
