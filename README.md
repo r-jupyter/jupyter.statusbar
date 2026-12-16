@@ -7,7 +7,7 @@ while code runs, and leave nothing in the notebook.
 
 > [!NOTE]
 > Experimental, and not released. It needs the next release of xeus-r,
-> 0.12.0, which is not out yet either.
+> 1.0.0, and of hera, which are not out yet either.
 
 ```r
 library(jupyter.statusbar)
