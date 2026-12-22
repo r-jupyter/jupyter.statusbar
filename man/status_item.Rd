@@ -5,12 +5,13 @@
 \alias{local_status_item}
 \title{Show an item in the status bar}
 \usage{
-status_item(text, id = NULL, align = c("left", "right"))
+status_item(text, id = NULL, align = c("left", "right"), progress = NULL)
 
 local_status_item(
   text,
   id = NULL,
   align = c("left", "right"),
+  progress = NULL,
   .local_envir = parent.frame()
 )
 }
@@ -24,6 +25,10 @@ R session. By default, a new id.}
 \item{align}{Where the item goes in the status bar: \code{"left"} or
 \code{"right"}.}
 
+\item{progress}{The progress of what the item shows, drawn as a small bar
+next to the text: a number between 0 and 1, \code{NA} when it is unknown, or
+\code{NULL} for no bar.}
+
 \item{.local_envir}{The environment whose end removes the item.}
 }
 \value{
@@ -33,7 +38,9 @@ A handle to the item, an object of class \code{jupyter_status_item}.
 \code{status_item()} shows a text in the Jupyter frontend's status bar, and
 returns a handle to change it while it applies:
 \itemize{
-\item \verb{$update(text)} changes the item's text. Returns the handle, invisibly.
+\item \verb{$update(text = NULL, progress = NULL)} changes the item's text, its
+progress, or both. Arguments left \code{NULL} are unchanged. Returns the
+handle, invisibly.
 \item \verb{$remove()} removes the item. Removing it again does nothing.
 \item \verb{$id} is the item's id, and \verb{$text} its current text.
 }
@@ -65,14 +72,17 @@ Creating an item with the \code{id} of one that is still shown replaces it, so
 that a cell that creates an item can run again. The handle of the
 replaced item is removed.
 
+A frontend without the extension closes the item's comm: \verb{$update()} and
+\verb{$remove()} then do nothing, and never stop the code that calls them.
+
 Elsewhere, as in a terminal or a kernel without comms, items are not
 shown, and the handle only keeps track of the text.
 }
 \examples{
-item <- status_item("Preparing simulation", align = "right")
+item <- status_item("Preparing simulation", align = "right", progress = NA)
 for (i in 1:4) {
   Sys.sleep(0.1)
-  item$update(sprintf("Simulating: \%d\%\%", i * 25))
+  item$update(sprintf("Simulating: \%d\%\%", i * 25), progress = i / 4)
 }
 item$remove()
 

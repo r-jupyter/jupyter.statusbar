@@ -34,4 +34,4 @@ Config/jupyter/capability: r-jupyter.statusbar
 Config/jupyter/protocols: 1
 Config/jupyter/extension: jupyterlab-r-statusbar
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.2

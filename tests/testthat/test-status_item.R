@@ -299,3 +299,44 @@ test_that("frontends without status items, or another version, get nothing", {
   expect_length(kernel$comms("r-jupyter.statusbar"), 1)
   item$remove()
 })
+
+test_that("an item has a progress, which update() changes", {
+  kernel <- hera::local_mock_kernel()
+
+  item <- status_item("Fitting", progress = NA)
+  item$update(progress = 0.5)
+  item$update(progress = 0.5)
+  item$update("Fitting: 75%", progress = 0.75)
+  item$update("Fitting: 80%")
+
+  sent <- lapply(item_messages(kernel, item), function(m) m$data)
+  expect_length(sent, 4)
+  expect_true("progress" %in% names(sent[[1]]))
+  expect_null(sent[[1]]$progress)
+  expect_equal(sent[[2]], list(method = "update", progress = 0.5))
+  expect_equal(
+    sent[[3]],
+    list(method = "update", text = "Fitting: 75%", progress = 0.75)
+  )
+  expect_equal(sent[[4]], list(method = "update", text = "Fitting: 80%"))
+
+  # A page that connects later gets the progress too.
+  item$.__enclos_env__$private$reopen()
+  expect_equal(item_messages(kernel, item)[[1]]$data$progress, 0.75)
+  item$remove()
+
+  for (bad in list(2, -1, "a", c(0.1, 0.2), TRUE)) {
+    expect_error(status_item("a", progress = bad), "between 0 and 1")
+  }
+})
+
+test_that("a frontend that closes the comm doesn't stop the code", {
+  kernel <- hera::local_mock_kernel()
+
+  item <- status_item("Fitting")
+  comms <- kernel$comms("r-jupyter.statusbar")
+  kernel$frontend_close(comms[[length(comms)]])
+
+  expect_no_error(item$update("Still fitting"))
+  expect_no_error(item$remove())
+})
