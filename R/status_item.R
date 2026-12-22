@@ -4,7 +4,9 @@
 #' `status_item()` shows a text in the Jupyter frontend's status bar, and
 #' returns a handle to change it while it applies:
 #'
-#' * `$update(text)` changes the item's text. Returns the handle, invisibly.
+#' * `$update(text = NULL, progress = NULL)` changes the item's text, its
+#'   progress, or both. Arguments left `NULL` are unchanged. Returns the
+#'   handle, invisibly.
 #' * `$remove()` removes the item. Removing it again does nothing.
 #' * `$id` is the item's id, and `$text` its current text.
 #'
@@ -35,6 +37,9 @@
 #' that a cell that creates an item can run again. The handle of the
 #' replaced item is removed.
 #'
+#' A frontend without the extension closes the item's comm: `$update()` and
+#' `$remove()` then do nothing, and never stop the code that calls them.
+#'
 #' Elsewhere, as in a terminal or a kernel without comms, items are not
 #' shown, and the handle only keeps track of the text.
 #'
@@ -44,15 +49,18 @@
 #'   R session. By default, a new id.
 #' @param align Where the item goes in the status bar: `"left"` or
 #'   `"right"`.
+#' @param progress The progress of what the item shows, drawn as a small bar
+#'   next to the text: a number between 0 and 1, `NA` when it is unknown, or
+#'   `NULL` for no bar.
 #' @param .local_envir The environment whose end removes the item.
 #'
 #' @returns A handle to the item, an object of class `jupyter_status_item`.
 #'
 #' @examples
-#' item <- status_item("Preparing simulation", align = "right")
+#' item <- status_item("Preparing simulation", align = "right", progress = NA)
 #' for (i in 1:4) {
 #'   Sys.sleep(0.1)
-#'   item$update(sprintf("Simulating: %d%%", i * 25))
+#'   item$update(sprintf("Simulating: %d%%", i * 25), progress = i / 4)
 #' }
 #' item$remove()
 #'
@@ -64,11 +72,17 @@
 #' simulate()
 #'
 #' @export
-status_item <- function(text, id = NULL, align = c("left", "right")) {
+status_item <- function(
+  text,
+  id = NULL,
+  align = c("left", "right"),
+  progress = NULL
+) {
   text <- check_text(text)
   id <- if (is.null(id)) status_item_id() else check_id(id)
   align <- check_align(align)
-  StatusItem$new(id, text, align)
+  progress <- check_progress(progress)
+  StatusItem$new(id, text, align, progress)
 }
 
 #' @rdname status_item
@@ -77,12 +91,13 @@ local_status_item <- function(
   text,
   id = NULL,
   align = c("left", "right"),
+  progress = NULL,
   .local_envir = parent.frame()
 ) {
   # An interrupt between showing the item and planning its removal would
   # leave it shown.
   suspendInterrupts({
-    item <- status_item(text, id = id, align = align)
+    item <- status_item(text, id = id, align = align, progress = progress)
     withr::defer(item$remove(), envir = .local_envir)
   })
   item
@@ -96,10 +111,11 @@ status_protocol_version <- 1L
 StatusItem <- R6::R6Class(
   "jupyter_status_item",
   public = list(
-    initialize = function(id, text, align) {
+    initialize = function(id, text, align, progress = NULL) {
       private$.id <- id
       private$.text <- text
       private$align <- align
+      private$progress <- progress
       # An item with the same id is replaced: PROTOCOL.md, "Ids".
       previous <- the$items[[id]]
       if (!is.null(previous)) {
@@ -107,7 +123,7 @@ StatusItem <- R6::R6Class(
       }
       # Interrupts would leave an open comm without its handle.
       suspendInterrupts({
-        private$comm <- status_open(id, text, align)
+        private$comm <- status_open(id, text, align, progress)
         # Only items that are shown can be replaced: the others need no
         # keeping.
         if (!is.null(private$comm)) {
@@ -116,15 +132,23 @@ StatusItem <- R6::R6Class(
       })
     },
 
-    update = function(text) {
+    update = function(text = NULL, progress = NULL) {
       private$check_active()
-      text <- check_text(text)
-      if (!identical(text, private$.text)) {
+      text <- if (is.null(text)) private$.text else check_text(text)
+      progress <- check_progress(progress) %||% private$progress
+      changed <- c(
+        if (!identical(text, private$.text)) list(text = text),
+        if (!identical(progress, private$progress)) progress_field(progress)
+      )
+      if (length(changed)) {
         if (!is.null(private$comm)) {
-          private$comm$send(data = list(method = "update", text = text))
+          comm_try(private$comm$send(
+            data = c(list(method = "update"), changed)
+          ))
         }
         # Only once sent: an update that fails can be tried again.
         private$.text <- text
+        private$progress <- progress
       }
       invisible(self)
     },
@@ -140,9 +164,9 @@ StatusItem <- R6::R6Class(
         comm <- private$comm
         suspendInterrupts(
           tryCatch(
-            comm$send(data = list(method = "remove")),
+            comm_try(comm$send(data = list(method = "remove"))),
             finally = {
-              comm$close()
+              comm_try(comm$close())
               private$comm <- NULL
             }
           )
@@ -176,6 +200,7 @@ StatusItem <- R6::R6Class(
     .id = NULL,
     .text = NULL,
     align = NULL,
+    progress = NULL,
     comm = NULL,
     removed = FALSE,
 
@@ -184,11 +209,16 @@ StatusItem <- R6::R6Class(
     # it (PROTOCOL.md, "Ids"), before the old one is closed.
     reopen = function() {
       suspendInterrupts({
-        comm <- status_open(private$.id, private$.text, private$align)
+        comm <- status_open(
+          private$.id,
+          private$.text,
+          private$align,
+          private$progress
+        )
         if (!is.null(comm)) {
           previous <- private$comm
           private$comm <- comm
-          previous$close()
+          comm_try(previous$close())
         }
       })
       invisible(self)
@@ -206,20 +236,40 @@ StatusItem <- R6::R6Class(
 )
 
 # Opens the comm of a new item, and returns it, or NULL without comms.
-status_open <- function(id, text, align) {
+status_open <- function(id, text, align, progress = NULL) {
   if (!hera::xeusr_has_capability("comm")) {
     return(NULL)
   }
   comm <- hera::comm_new(status_target, description = "status item")
   comm$open(
-    data = list(
-      version = status_protocol_version,
-      id = id,
-      text = text,
-      align = align
+    data = c(
+      list(
+        version = status_protocol_version,
+        id = id,
+        text = text,
+        align = align
+      ),
+      progress_field(progress)
     )
   )
   comm
+}
+
+# The progress as the protocol has it: `null` when it is unknown, and absent
+# without a bar.
+progress_field <- function(progress) {
+  if (is.null(progress)) {
+    list()
+  } else {
+    list(progress = if (!is.na(progress)) progress)
+  }
+}
+
+# Uses a comm that a frontend may have closed, as one without the extension
+# does: PROTOCOL.md, "Lifecycle". There is no one to tell then.
+comm_try <- function(expr) {
+  tryCatch(expr, xeusr_comm_closed = function(error) NULL)
+  invisible()
 }
 
 # Returns the text as a plain string: a class such as AsIs, from I(), would
@@ -232,6 +282,27 @@ check_text <- function(text, call = rlang::caller_env()) {
     )
   }
   as.character(text)
+}
+
+# Returns the progress as a plain double, NA when unknown, or NULL.
+check_progress <- function(progress, call = rlang::caller_env()) {
+  if (is.null(progress)) {
+    return(NULL)
+  }
+  unknown <- length(progress) == 1 && is.atomic(progress) && is.na(progress)
+  if (
+    !unknown &&
+      !(is.numeric(progress) &&
+        length(progress) == 1 &&
+        progress >= 0 &&
+        progress <= 1)
+  ) {
+    cli::cli_abort(
+      "{.arg progress} must be a number between 0 and 1, {.code NA} or {.code NULL}.",
+      call = call
+    )
+  }
+  if (unknown) NA_real_ else as.double(progress)
 }
 
 check_id <- function(id, call = rlang::caller_env()) {
