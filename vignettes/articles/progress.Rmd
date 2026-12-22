@@ -1,0 +1,144 @@
+---
+title: "Showing progress"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+The status bar has room for a small bar and a few words: enough to see at a
+glance how far a computation got, wherever you are in the notebook, and nothing
+to close when it ends.
+
+There are two ways to show progress there:
+
+- **Automatically**, with
+  [jupyter.progress](https://r-jupyter.github.io/jupyter.progress/), for code
+  that already reports its progress, such as purrr's `.progress = TRUE`.
+- **By hand**, with the `progress` of a status item, to choose what it says.
+
+## Automatically
+
+Turn it on in the first cell of the notebook, here next to the bar on the cell:
+
+```{r}
+jupyter::setup(progress = c("cell", "statusbar"))
+```
+
+This needs the jupyter.progress package:
+
+```{r}
+pak::pak("r-jupyter/jupyter.progress")
+```
+
+Code that reports progress with [progressr](https://progressr.futureverse.org),
+[cli](https://cli.r-lib.org) or [purrr](https://purrr.tidyverse.org) then shows
+it in the status bar, and doesn't need to know about Jupyter:
+
+```{r}
+fit_models <- function(n) {
+  p <- progressr::progressor(n)
+  for (i in seq_len(n)) {
+    Sys.sleep(0.1)
+    p(sprintf("Model %d", i))
+  }
+}
+fit_models(100)
+```
+
+```{r, echo = FALSE, eval = TRUE}
+jupyter.pkgdown::jupyterlab_screenshot(
+  "figures/progress-automatic-light.png",
+  dark = "figures/progress-automatic-dark.png",
+  alt = "A notebook whose cell is still running, with a bar along its bottom edge, and in the status bar a small bar with the text Running R code and a percentage"
+)
+```
+
+The item shows once the computation has lasted a second, and goes when it ends,
+whether it is done, fails or is interrupted.
+
+For one cell only, once progress is on for the session:
+
+```{r}
+jupyter.progress::cell_progress("statusbar")
+fit_models(100)
+```
+
+To choose its title, its side of the status bar, or when it shows, give progressr
+the handler, with its arguments:
+
+```{r}
+progressr::handlers(
+  jupyter.progress::handler_jupyter_statusbar(
+    "Fitting models",
+    align = "right",
+    enable_after = 5
+  )
+)
+```
+
+## By hand
+
+A status item has a `progress`, drawn as a small bar next to its text.
+`local_status_item()` removes the item when the function that created it exits,
+even when it fails or is interrupted:
+
+```{r}
+library(jupyter.statusbar)
+
+fit_models <- function(n) {
+  item <- local_status_item("Fitting models", progress = 0)
+  for (i in seq_len(n)) {
+    Sys.sleep(0.1)
+    item$update(sprintf("Model %d of %d", i, n), progress = i / n)
+  }
+}
+fit_models(100)
+```
+
+```{r, echo = FALSE, eval = TRUE}
+jupyter.pkgdown::jupyterlab_screenshot(
+  "figures/progress-by-hand-light.png",
+  dark = "figures/progress-by-hand-dark.png",
+  alt = "A notebook whose cell is still running, and in the status bar a small bar with the number of the model out of 100"
+)
+```
+
+`progress` is one of:
+
+- **a number between 0 and 1**, how far the computation got;
+- **`NA`**, when it runs but you don't know how much is left;
+- **`NULL`**, the default, for an item without a bar.
+
+`$update()` changes the text, the progress, or both, so an item can start without
+knowing how much there is to do:
+
+```{r}
+item <- status_item("Listing files", progress = NA)
+files <- list.files("data", full.names = TRUE)
+for (i in seq_along(files)) {
+  item$update(
+    sprintf("Reading %s", basename(files[[i]])),
+    progress = i / length(files)
+  )
+  readRDS(files[[i]])
+}
+item$remove()
+```
+
+In a cell, outside a function, `item$remove()` removes the item: if the code fails
+before that, the item stays. Prefer a function and `local_status_item()`.
+
+## In a package
+
+Report progress with progressr or cli, rather than with a status item: the people
+who use your package then choose where they see it, in a notebook or elsewhere.
+
+## Other places
+
+Status items show while a notebook on their kernel is the current one, and say
+nothing once they are gone. For a computation you leave running while you work
+elsewhere, [a
+notification](https://r-jupyter.github.io/jupyter.notifications/articles/progress.html)
+stays in sight and says how it ended. The same progress can also show [on the
+cell that runs](https://r-jupyter.github.io/jupyter.progress/articles/progress.html).
