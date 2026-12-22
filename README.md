@@ -1,4 +1,4 @@
-# jupyter.statusbar
+# jupyter.statusbar <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
 Items in the Jupyter status bar from R, through the
 [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel: the state of a
