@@ -50,3 +50,10 @@ https://r-jupyter.github.io/jupyter.statusbar/, built by pkgdown with the r-jupy
 template, [jupyter.pkgdown](https://github.com/r-jupyter/jupyter.pkgdown),
 and published by the pkgdown workflow from main. `_pkgdown.yml` holds only
 what is this package's own: its URL, reference sections and articles. The article `vignettes/articles/extension.Rmd` explains how the package relates to its JupyterLab extension, with `jupyter.pkgdown::extension_card()`; it is on the site, not in the package.
+
+The figures of `vignettes/articles/progress.Rmd`, in light and dark, are
+taken by the preview, which has the packages and extensions together, in a
+checkout of [preview](https://github.com/r-jupyter/preview):
+`MEDIA_DIR=<folder> pixi run -e additional media` writes them to
+`<folder>/jupyter.statusbar/`. The code of the cells is in its
+`ui-tests/tests/articles.spec.ts`: change it with the article's.
