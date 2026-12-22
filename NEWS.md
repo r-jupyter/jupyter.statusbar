@@ -1,5 +1,7 @@
 # jupyter.statusbar 0.0.0.9000
 
+* jupyter.statusbar needs R 4.6.0 or later, as hera and xeus-r do.
+
 * `status_item()` and `$update()` take `progress`, shown as a small bar next
   to the text.
 
