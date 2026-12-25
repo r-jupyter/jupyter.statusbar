@@ -1,5 +1,5 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Builds the website at https://r-jupyter.github.io/jupyter.statusbar/: on pull requests
+# Builds the website at https://paon.science/jupyter.statusbar/: on pull requests
 # to check it, and on main to publish it with GitHub Pages.
 on:
   push:
