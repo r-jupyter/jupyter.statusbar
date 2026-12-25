@@ -46,7 +46,7 @@ checks it.
 
 ## The website
 
-https://r-jupyter.github.io/jupyter.statusbar/, built by pkgdown with the r-jupyter
+https://paon.science/jupyter.statusbar/, built by pkgdown with the r-jupyter
 template, [jupyter.pkgdown](https://github.com/r-jupyter/jupyter.pkgdown),
 and published by the pkgdown workflow from main. `_pkgdown.yml` holds only
 what is this package's own: its URL, reference sections and articles. The article `vignettes/articles/extension.Rmd` explains how the package relates to its JupyterLab extension, with `jupyter.pkgdown::extension_card()`; it is on the site, not in the package.

@@ -13,7 +13,7 @@ to close when it ends.
 There are two ways to show progress there:
 
 - **Automatically**, with
-  [jupyter.progress](https://r-jupyter.github.io/jupyter.progress/), for code
+  [jupyter.progress](https://paon.science/jupyter.progress/), for code
   that already reports its progress, such as purrr's `.progress = TRUE`.
 - **By hand**, with the `progress` of a status item, to choose what it says.
 
@@ -139,6 +139,6 @@ who use your package then choose where they see it, in a notebook or elsewhere.
 Status items show while a notebook on their kernel is the current one, and say
 nothing once they are gone. For a computation you leave running while you work
 elsewhere, [a
-notification](https://r-jupyter.github.io/jupyter.notifications/articles/progress.html)
+notification](https://paon.science/jupyter.notifications/articles/progress.html)
 stays in sight and says how it ended. The same progress can also show [on the
-cell that runs](https://r-jupyter.github.io/jupyter.progress/articles/progress.html).
+cell that runs](https://paon.science/jupyter.progress/articles/progress.html).
