@@ -1,6 +1,6 @@
 # A frontend that connects to the kernel after items were created hasn't
-# seen them. When one says that it shows status items, through the
-# jupyterlab-frontend-capabilities protocol, the items shown are sent again.
+# seen them. When one says that it shows status items, the items
+# shown are sent again.
 #
 # The handler is registered when the package is loaded. Outside a kernel, or
 # in a kernel that can't tell what its frontends support, hera makes it a

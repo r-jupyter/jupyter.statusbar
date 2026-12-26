@@ -37,9 +37,8 @@ Items are not shown, and R code runs the same: `status_item()` and its
 code that uses them runs in scripts and tests too.
 
 A frontend that connects after items were created, such as a page opened
-later, hasn't seen them. When it says that it shows status items, through
-[jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
-jupyter.statusbar sends the items already shown again.
+later, hasn't seen them. When it says that it shows status items, as
+the extension does, jupyter.statusbar sends the items already shown again.
 
 ## The protocol
 
