@@ -28,10 +28,8 @@
 #' items, and R can't tell.
 #'
 #' A page that connects to the kernel later shows the items already shown
-#' if its frontend says it supports them, as JupyterLab does with the
-#' [jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities)
-#' plugin: R sends them again. Without it, it shows only the items created
-#' after it connected.
+#' if its frontend says it supports them, as JupyterLab does with
+#' the extension: R sends them again.
 #'
 #' Creating an item with the `id` of one that is still shown replaces it, so
 #' that a cell that creates an item can run again. The handle of the
