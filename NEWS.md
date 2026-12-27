@@ -1,17 +1,22 @@
-# jupyter.statusbar 0.0.0.9000
+# jupyter.statusbar 0.1.0
 
-* jupyter.statusbar needs R 4.6.0 or later, as hera and xeus-r do.
+First release: items in the Jupyter status bar from R, for xeus-r 1.0.0 and
+hera 1.0.0. It needs R 4.6.0 or later. JupyterLab shows the items with the
+[jupyterlab-r-statusbar](https://github.com/r-jupyter/jupyterlab-r-statusbar)
+extension; outside a kernel, they are not shown, and code runs the same.
 
-* `status_item()` and `$update()` take `progress`, shown as a small bar next
-  to the text.
+* `status_item()` shows a text in the status bar, on the left or on the right,
+  and leaves nothing in the notebook. It returns a handle: `$update()` changes
+  the item while the cell is still running, and `$remove()` removes it.
 
-* `$update()` and `$remove()` no longer fail once a frontend without the
-  extension closed the item's comm.
+* `local_status_item()` shows an item that is removed when the calling
+  function exits, whether it returns, fails or is interrupted.
 
-* The package declares its feature in its `DESCRIPTION`, with the
-  `Config/jupyter/*` fields: `jupyter::jupyter_sitrep()` reports status bar from
-  them, and `jupyter.pkgdown::extension_card()` shows them.
+* `progress` draws a small bar next to the text: a number between 0 and 1, or
+  `NA` when it is unknown.
 
-* `status_item()` shows an item in the Jupyter status bar, with a handle to
-  `$update()` and `$remove()` it, and `local_status_item()` one that is
-  removed when the calling function exits.
+* A page that connects to the kernel later shows the items too.
+
+* The protocol between the kernel and the frontend, version 1, doesn't depend
+  on R. It is documented with the extension, in
+  [PROTOCOL.md](https://github.com/r-jupyter/jupyterlab-r-statusbar/blob/main/PROTOCOL.md).
