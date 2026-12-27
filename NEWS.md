@@ -1,3 +1,5 @@
+# jupyter.statusbar (development version)
+
 # jupyter.statusbar 0.1.0
 
 First release: items in the Jupyter status bar from R, for xeus-r 1.0.0 and

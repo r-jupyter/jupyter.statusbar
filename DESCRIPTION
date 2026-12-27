@@ -1,6 +1,6 @@
 Package: jupyter.statusbar
 Title: Items in the 'Jupyter' Status Bar from R
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: c(
     person("Romain", "François", email = "romain@tada.science",
         role = c("aut", "cre")),
