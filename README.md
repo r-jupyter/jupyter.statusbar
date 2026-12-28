@@ -47,11 +47,34 @@ code runs the same.
 
 ## Installation
 
+jupyter.statusbar is on conda-forge, as `r-jupyter.statusbar`, and so
+is the JupyterLab extension that shows the items,
+`jupyterlab-r-statusbar`. With [Pixi](https://pixi.sh), in a project that
+uses conda-forge:
+
+```bash
+pixi add xeus-r jupyterlab r-jupyter.statusbar jupyterlab-r-statusbar
+```
+
+or with conda:
+
+```bash
+conda install -c conda-forge xeus-r jupyterlab r-jupyter.statusbar jupyterlab-r-statusbar
+```
+
+For the development version, from R:
+
 ```r
 pak::pak("r-jupyter/jupyter.statusbar")
 ```
 
-It needs xeus-r 1.0.0 and hera 1.0.0, which are on conda-forge.
+It needs xeus-r 1.0.0 and hera 1.0.0, or later.
+
+In [JupyterLite](https://jupyterlite.readthedocs.io), both come from
+conda-forge too: add `r-jupyter.statusbar` to the environment of the
+kernel, and install `jupyterlab-r-statusbar` where you build the site.
+[r-jupyter/notebooks](https://github.com/r-jupyter/notebooks/blob/main/1.0.0/pixi.toml)
+is an example.
 
 See [r-jupyter/roadmap#12](https://github.com/r-jupyter/roadmap/issues/12)
 for the experiment this package is part of.
