@@ -10,6 +10,11 @@ The status bar has room for a small bar and a few words: enough to see at a
 glance how far a computation got, wherever you are in the notebook, and nothing
 to close when it ends.
 
+Try status items in your browser, with nothing to install:
+
+[Open in JupyterLite](https://paon.science/notebooks/1.0.0/lab/index.html?path=statusbar.ipynb){.btn .btn-primary}
+[Open in Notebook.link](https://notebook.link/github/r-jupyter/notebooks/commit/f90c6f12fee766c9b43d3251f391dc52d0086a18/?path=1.0.0/files/statusbar.ipynb){.btn .btn-outline-primary}
+
 There are two ways to show progress there:
 
 - **Automatically**, with
